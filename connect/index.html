@@ -11,8 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" />
   <style>
-    /* The AI apps approval page (Nami 2.3.3). Claude or ChatGPT sends the
-       reader here while it connects to Nami. Nothing is approved on this
+    /* The AI apps approval page (Nami 2.3.3). The AI app (Claude, ChatGPT,
+       Gemini, Grok, Perplexity or another) sends the reader here while it
+       connects to Nami. Nothing is approved on this
        page: it shows the code, offers Open Nami on an iPhone, and waits
        until the reader approves or refuses inside the Nami app, then sends
        the browser back to the AI app. Paper and ink tokens as /support/. */
@@ -107,19 +108,19 @@
             location.replace(api + "/request/continue?r=" + encodeURIComponent(id));
             return;
           }
-          if (d.status === "expired") return end("This code has run out", "Go back to Claude or ChatGPT and connect Nami again. A new code appears here.");
+          if (d.status === "expired") return end("This code has run out", "Go back to your AI app and connect Nami again. A new code appears here.");
           if (d.status === "used") return end("Already connected", "You can close this page and go back to your AI app.");
           timer = setTimeout(poll, 2000);
         })
         .catch(function (e) {
-          if (e === "gone") return end("This link has run out", "Go back to Claude or ChatGPT and connect Nami again.");
+          if (e === "gone") return end("This link has run out", "Go back to your AI app and connect Nami again.");
           misses += 1;
           if (misses >= 15 && !shown) return end("Nami can't be reached", "Check your connection, then reload this page.");
           timer = setTimeout(poll, Math.min(10000, 2000 * misses));
         });
     }
 
-    if (!shapeOK) return end("This link isn't complete", "Go back to Claude or ChatGPT and connect Nami again.");
+    if (!shapeOK) return end("This link isn't complete", "Go back to your AI app and connect Nami again.");
     poll();
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && shown) { if (timer) clearTimeout(timer); poll(); }
