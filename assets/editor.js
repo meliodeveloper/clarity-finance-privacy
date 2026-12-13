@@ -89,7 +89,7 @@
 
   function show(view) {
     shown = true;
-    for (const id of ["viewLoading", "viewSignIn", "viewNewPassword", "viewNotEditor", "viewHome", "viewEdit", "viewWriters", "viewTopics"])
+    for (const id of ["viewLoading", "viewSignIn", "viewNewPassword", "viewNotEditor", "viewHome", "viewEdit", "viewWriters", "viewTopics", "viewMessages"])
       $(id).hidden = id !== view;
     window.scrollTo(0, 0);
   }
@@ -2165,6 +2165,12 @@
       dialog.showModal();
     });
   }
+
+  // ---------- shared with the Home messages screen ----------
+
+  // assets/home-messages.js draws the Home messages screen with the same
+  // sign-in, helpers and dialogs.
+  window.NamiEditorKit = { sb, $, h, show, toast, plain, ask, SITE, articles: () => articles, backHome: () => { drawList(); show("viewHome"); } };
 
   // ---------- start ----------
 
