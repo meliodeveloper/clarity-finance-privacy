@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Approve in Nami</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" />
+  <style>
+    /* The AI apps approval page (Nami 2.3.3). The AI app (Claude, ChatGPT,
+       Gemini, Grok, Perplexity or another) sends the reader here while it
+       connects to Nami. Nothing is approved on this
+       page: it shows the code, offers Open Nami on an iPhone, and waits
+       until the reader approves or refuses inside the Nami app, then sends
+       the browser back to the AI app. Paper and ink tokens as /support/. */
+    :root { color-scheme: light; --paper:#FCFCFB; --card:#FFFDFA; --ink:#2E2C27; --ink-soft:#6B6A63; --hairline:#E4E3DC; --accent:#C6613F; --button:#2E2C27; --button-ink:#FCFCFB;
+      --serif:"Fraunces","Iowan Old Style",Georgia,serif; --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper:#171613; --card:#201F1B; --ink:#EDEBE4; --ink-soft:#A9A79E; --hairline:#34322C; --button:#EDEBE4; --button-ink:#171613; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.5; }
+    main { max-width: 480px; margin: 0 auto; padding: 48px 24px 64px; }
+    h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1.2; margin: 0 0 12px; }
+    p { margin: 0 0 16px; color: var(--ink-soft); }
+    .card { background: var(--card); border: 1px solid var(--hairline); border-radius: 20px; padding: 24px; margin: 24px 0; text-align: center; }
+    .label { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 8px; }
+    .code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 40px; font-weight: 600; letter-spacing: .12em; color: var(--ink); margin: 0; }
+    .button { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 26px; background: var(--button); color: var(--button-ink); font-weight: 600; text-decoration: none; margin: 8px 0 16px; }
+    ol { padding-left: 22px; margin: 0 0 16px; color: var(--ink); }
+    li { margin: 6px 0; }
+    .wait { display: flex; gap: 10px; align-items: center; justify-content: center; font-size: 15px; color: var(--ink-soft); }
+    .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .25; } }
+    @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+    .small { font-size: 14px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main data-api="https://kqvizwbvbhzjixzrptqx.supabase.co/functions/v1/ai-connect">
+    <section id="loading"><p>Loading…</p></section>
+
+    <section id="ask" hidden>
+      <h1><span id="app">An AI app</span> wants to connect to Nami</h1>
+      <p>Approve it in the Nami app on your iPhone. Nami only shares your figures after you approve, and the app can only read them.</p>
+      <div class="card">
+        <p class="label">Your code</p>
+        <p class="code" id="code" aria-live="polite"></p>
+      </div>
+      <a class="button" id="open" href="#" hidden>Open Nami</a>
+      <div id="computer">
+        <ol>
+          <li>Open Nami on your iPhone.</li>
+          <li>Go to Settings, then AI apps, then Enter a code.</li>
+          <li>Type the code above and approve.</li>
+        </ol>
+      </div>
+      <div class="wait"><span class="dot" aria-hidden="true"></span><span>Waiting for you to approve in Nami</span></div>
+    </section>
+
+    <section id="done" hidden>
+      <h1 id="done-title"></h1>
+      <p id="done-text"></p>
+    </section>
+
+    <p class="small" style="margin-top:40px">Nami: Spending Tracker by Melio Labs Ltd. <a href="/privacy/" style="color:inherit">Privacy</a> · <a href="/support/" style="color:inherit">Support</a></p>
+  </main>
+  <script>
+  (function () {
+    var api = document.querySelector("main").getAttribute("data-api");
+    var id = new URLSearchParams(location.search).get("r") || "";
+    var shapeOK = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    var onPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var timer = null, shown = false, misses = 0;
+
+    function show(which) {
+      ["loading", "ask", "done"].forEach(function (s) { document.getElementById(s).hidden = s !== which; });
+    }
+    function end(title, text) {
+      if (timer) clearTimeout(timer);
+      document.getElementById("done-title").textContent = title;
+      document.getElementById("done-text").textContent = text;
+      show("done");
+    }
+    function pretty(code) { return code && code.length === 6 ? code.slice(0, 3) + " " + code.slice(3) : (code || ""); }
+
+    function poll() {
+      fetch(api + "/request?r=" + encodeURIComponent(id), { cache: "no-store" })
+        .then(function (r) { if (r.status === 404) throw "gone"; if (!r.ok) throw "server"; return r.json(); })
+        .then(function (d) {
+          misses = 0;
+          if (!shown) {
+            shown = true;
+            document.getElementById("app").textContent = d.client_name || "An AI app";
+            document.getElementById("code").textContent = pretty(d.user_code);
+            if (onPhone && d.user_code) {
+              var open = document.getElementById("open");
+              open.href = "io.meliolabs.nami://ai-connect?code=" + encodeURIComponent(d.user_code);
+              open.hidden = false;
+            }
+            show("ask");
+          }
+          if (d.status === "approved" || d.status === "denied") {
+            end(d.status === "approved" ? "Approved" : "Not allowed", "Taking you back now.");
+            location.replace(api + "/request/continue?r=" + encodeURIComponent(id));
+            return;
+          }
+          if (d.status === "expired") return end("This code has run out", "Go back to your AI app and connect Nami again. A new code appears here.");
+          if (d.status === "used") return end("Already connected", "You can close this page and go back to your AI app.");
+          timer = setTimeout(poll, 2000);
+        })
+        .catch(function (e) {
+          if (e === "gone") return end("This link has run out", "Go back to your AI app and connect Nami again.");
+          misses += 1;
+          if (misses >= 15 && !shown) return end("Nami can't be reached", "Check your connection, then reload this page.");
+          timer = setTimeout(poll, Math.min(10000, 2000 * misses));
+        });
+    }
+
+    if (!shapeOK) return end("This link isn't complete", "Go back to your AI app and connect Nami again.");
+    poll();
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && shown) { if (timer) clearTimeout(timer); poll(); }
+    });
+  })();
+  </script>
+</body>
+</html>
