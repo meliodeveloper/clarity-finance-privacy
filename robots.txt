@@ -9,6 +9,7 @@ Allow: /
 Disallow: /reads/editor/
 Disallow: /reads/write/
 Disallow: /review/
+Disallow: /connect/
 
 # AI assistants and answer engines are welcome to read and cite the articles.
 User-agent: GPTBot
@@ -26,5 +27,6 @@ Allow: /
 Disallow: /reads/editor/
 Disallow: /reads/write/
 Disallow: /review/
+Disallow: /connect/
 
 Sitemap: {{ '/sitemap.xml' | absolute_url }}
