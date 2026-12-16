@@ -94,6 +94,7 @@ permalink: /reads/editor/
     <h1 style="font-family:var(--serif);font-size:2rem;flex:0 1 auto">Articles</h1>
     <span class="ed-spacer"></span>
     <a class="ed-btn small" href="{{ '/reads/' | relative_url }}" target="_blank" rel="noopener">View the site</a>
+    <button class="ed-btn small" id="openMessages">Home messages</button>
     <button class="ed-btn small" id="openTopics">Topics</button>
     <button class="ed-btn small" id="openWriters">Writers<span id="writersCount"></span></button>
     <button class="ed-btn primary" id="newArticle">New article</button>
@@ -249,6 +250,107 @@ permalink: /reads/editor/
 </div>
 
 <!-- Writers: outside writers such as GrokBot, each with its own key -->
+<!-- Home messages: the card at the top of Home in the app -->
+<div class="ed-page" id="viewMessages" hidden style="max-width:980px">
+  <div class="ed-head" style="margin-bottom:16px">
+    <button class="ed-btn small" id="messagesBack">&lsaquo; All articles</button>
+    <h1 style="font-family:var(--serif);font-size:2rem;flex:0 1 auto">Home messages</h1>
+    <span class="ed-spacer"></span>
+    <button class="ed-btn primary" id="newMessage">New message</button>
+  </div>
+  <div id="messagesError" class="ed-error" hidden></div>
+  <div class="ed-card" id="messagesListCard">
+    <p class="ed-hint" style="margin-top:0">A message shows as a card at the top of Home in the app, above Spending, with no app update needed. Each person sees it until they tap <strong>Got it</strong> or its button, and then never again. Only one shows at a time, newest first.</p>
+    <ul class="ed-list" id="messageList"><li style="padding:12px;color:var(--ink-soft)">Loading&hellip;</li></ul>
+  </div>
+
+  <div class="ed-card" id="messageEditor" hidden>
+    <div class="ed-head" style="margin-bottom:6px">
+      <h2 id="messageEditorTitle" style="flex:0 1 auto">New message</h2>
+      <span id="messageStatus"></span>
+    </div>
+    <div id="messageError" class="ed-error" hidden></div>
+    <div id="messageOk" class="ed-ok" hidden></div>
+    <div class="hm-grid">
+      <form id="messageForm" class="hm-form" novalidate>
+        <div class="ed-field"><span>Label</span>
+          <div class="ed-tabs" id="mChip" role="group" aria-label="Label">
+            <button type="button" data-chip="new" aria-pressed="true">New</button>
+            <button type="button" data-chip="news" aria-pressed="false">News</button>
+            <button type="button" data-chip="tip" aria-pressed="false">Tip</button>
+            <button type="button" data-chip="heads_up" aria-pressed="false">Heads up</button>
+          </div>
+        </div>
+        <label class="ed-field"><span>Title</span><input class="ed-input" id="mTitle" maxlength="60" placeholder="Split a bill from a receipt" /><small id="mTitleCount"></small></label>
+        <label class="ed-field"><span>Message</span><textarea class="ed-input" id="mBody" maxlength="280" rows="3" placeholder="Take a photo of the receipt and tick what was yours. Nami works out what everyone owes."></textarea><small id="mBodyCount"></small></label>
+
+        <div class="ed-field"><span>Button</span>
+          <label class="hm-check"><input type="checkbox" id="mHasButton" /> Add a button that opens a link</label>
+          <div id="mButtonFields" hidden>
+            <div class="ed-row">
+              <label class="ed-field"><span>Button words</span><input class="ed-input" id="mButtonTitle" maxlength="28" placeholder="See how it works" /></label>
+              <label class="ed-field"><span>Link</span><input class="ed-input" id="mButtonUrl" type="url" placeholder="https://" /></label>
+            </div>
+            <div class="ed-row">
+              <label class="ed-field"><span>Or pick one of your articles</span><select class="ed-input" id="mArticle"><option value="">Choose an article&hellip;</option></select></label>
+              <div class="ed-field"><span>&nbsp;</span><button class="ed-btn small" type="button" id="mAppStore">Use the App Store page</button></div>
+            </div>
+            <small class="hm-small">Articles open inside the app. The App Store page opens the App Store. Any other https link opens in the app's browser.</small>
+          </div>
+        </div>
+
+        <div class="ed-field"><span>Who sees it</span>
+          <div class="ed-tabs" id="mAudience" role="group" aria-label="Who sees it">
+            <button type="button" data-audience="everyone" aria-pressed="true">Everyone</button>
+            <button type="button" data-audience="free" aria-pressed="false">Free only</button>
+            <button type="button" data-audience="pro" aria-pressed="false">Pro only</button>
+          </div>
+        </div>
+
+        <div class="ed-row">
+          <div class="ed-field"><span>Starts</span>
+            <label class="hm-check"><input type="radio" name="mStart" value="now" checked /> As soon as it's published</label>
+            <label class="hm-check"><input type="radio" name="mStart" value="at" /> On <input class="ed-input hm-when" id="mStartsAt" type="datetime-local" /></label>
+          </div>
+          <div class="ed-field"><span>Ends</span>
+            <label class="hm-check"><input type="radio" name="mEnd" value="never" checked /> When I take it down</label>
+            <label class="hm-check"><input type="radio" name="mEnd" value="at" /> On <input class="ed-input hm-when" id="mEndsAt" type="datetime-local" /></label>
+          </div>
+        </div>
+
+        <div class="ed-field"><span>Doodle</span>
+          <div class="ed-doodles hm-doodles" id="mDoodles" role="group" aria-label="Doodle"></div>
+        </div>
+      </form>
+
+      <aside class="hm-preview" aria-label="Preview">
+        <span class="hm-preview-label">How it looks on Home</span>
+        <div class="hm-phone hm-light" id="mPreviewLight"></div>
+        <div class="hm-phone hm-dark" id="mPreviewDark"></div>
+      </aside>
+    </div>
+
+    <p class="hm-note" id="mLiveNote" hidden>Changes reach phones within about 10 minutes. People who already tapped Got it won't see it again, even after a change. To show it to everyone again, use <strong>Post again as new</strong>.</p>
+    <div class="ed-head hm-actions">
+      <button class="ed-btn" type="button" id="mCancel">Close</button>
+      <button class="ed-btn danger" type="button" id="mDelete" hidden>Delete</button>
+      <span class="ed-spacer"></span>
+      <button class="ed-btn" type="button" id="mSaveDraft">Save draft</button>
+      <button class="ed-btn" type="button" id="mPreviewPhone">Preview on my iPhone</button>
+      <button class="ed-btn" type="button" id="mRepost" hidden>Post again as new</button>
+      <button class="ed-btn danger" type="button" id="mTakeDown" hidden>Take down</button>
+      <button class="ed-btn primary" type="button" id="mPublish">Publish</button>
+    </div>
+  </div>
+
+  <div class="ed-card ed-help">
+    <h2>How Home messages work</h2>
+    <p><strong>Preview on my iPhone</strong> shows the message only in your own Nami app (signed in with this editor's account), with a "Preview" note on it. Open Home in Nami to see it; it can take up to 10 minutes, or sign out and in again to see it at once.</p>
+    <p><strong>Publish</strong> sends it to everyone you picked. It appears the next time they open Home, within about 10 minutes, and stays until they tap Got it, its end date passes, or you take it down. It needs app version 2.3.3 or later.</p>
+    <p><strong>Take down</strong> removes it from every phone the next time the app checks.</p>
+  </div>
+</div>
+
 <div class="ed-page" id="viewWriters" hidden style="max-width:820px">
   <div class="ed-head" style="margin-bottom:16px">
     <button class="ed-btn small" id="writersBack">&lsaquo; All articles</button>
@@ -336,5 +438,6 @@ permalink: /reads/editor/
 <script src="{{ '/assets/scene-art.js' | relative_url }}"></script>
 <script src="{{ '/assets/article-charts.js' | relative_url }}"></script>
 <script src="{{ '/assets/editor.js' | relative_url }}"></script>
+<script src="{{ '/assets/home-messages.js' | relative_url }}"></script>
 </body>
 </html>
